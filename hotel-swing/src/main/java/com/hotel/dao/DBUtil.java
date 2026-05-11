@@ -24,10 +24,28 @@ public class DBUtil {
             Properties props = new Properties();
             InputStream is = DBUtil.class.getClassLoader().getResourceAsStream("db.properties");
             props.load(is);
-            url = props.getProperty("db.url");
-            username = props.getProperty("db.username");
-            password = props.getProperty("db.password");
             driver = props.getProperty("db.driver");
+
+            String defaultHost = "localhost";
+            String defaultPort = "3306";
+            String defaultName = "hotel_db";
+            String defaultUser = props.getProperty("db.username");
+            String defaultPassword = props.getProperty("db.password");
+
+            String dbHost = System.getenv("DB_HOST");
+            String dbPort = System.getenv("DB_PORT");
+            String dbName = System.getenv("DB_NAME");
+            String dbUser = System.getenv("DB_USER");
+            String dbPassword = System.getenv("DB_PASSWORD");
+
+            String host = dbHost != null && !dbHost.isEmpty() ? dbHost : defaultHost;
+            String port = dbPort != null && !dbPort.isEmpty() ? dbPort : defaultPort;
+            String name = dbName != null && !dbName.isEmpty() ? dbName : defaultName;
+            username = dbUser != null && !dbUser.isEmpty() ? dbUser : defaultUser;
+            password = dbPassword != null && !dbPassword.isEmpty() ? dbPassword : defaultPassword;
+
+            url = "jdbc:mysql://" + host + ":" + port + "/" + name
+                    + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8";
             Class.forName(driver);
             
             // 初始化连接池
