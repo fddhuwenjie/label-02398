@@ -23,14 +23,24 @@ public class DBUtil {
         try {
             Properties props = new Properties();
             InputStream is = DBUtil.class.getClassLoader().getResourceAsStream("db.properties");
-            props.load(is);
-            url = props.getProperty("db.url");
-            username = props.getProperty("db.username");
-            password = props.getProperty("db.password");
-            driver = props.getProperty("db.driver");
+            if (is != null) {
+                props.load(is);
+            }
+
+            String dbHost = getEnvOrDefault("DB_HOST", props.getProperty("db.host", "localhost"));
+            String dbPort = getEnvOrDefault("DB_PORT", props.getProperty("db.port", "3306"));
+            String dbName = getEnvOrDefault("DB_NAME", props.getProperty("db.name", "hotel_db"));
+            String dbUser = getEnvOrDefault("DB_USER", props.getProperty("db.username", "root"));
+            String dbPassword = getEnvOrDefault("DB_PASSWORD", props.getProperty("db.password", "root123"));
+            driver = props.getProperty("db.driver", "com.mysql.cj.jdbc.Driver");
+
+            url = "jdbc:mysql://" + dbHost + ":" + dbPort + "/" + dbName
+                    + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8";
+            username = dbUser;
+            password = dbPassword;
+
             Class.forName(driver);
-            
-            // 初始化连接池
+
             connectionPool = new ArrayBlockingQueue<>(POOL_SIZE);
             for (int i = 0; i < POOL_SIZE; i++) {
                 connectionPool.offer(createConnection());
@@ -40,6 +50,11 @@ public class DBUtil {
             LogUtil.error("数据库配置加载失败", e);
             throw new RuntimeException("数据库配置加载失败", e);
         }
+    }
+
+    private static String getEnvOrDefault(String envKey, String defaultValue) {
+        String envValue = System.getenv(envKey);
+        return envValue != null && !envValue.isEmpty() ? envValue : defaultValue;
     }
     
     private static Connection createConnection() throws SQLException {
