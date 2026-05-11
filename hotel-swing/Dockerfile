@@ -4,11 +4,12 @@
 FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-8 AS builder
 WORKDIR /build
 COPY pom.xml .
+RUN mvn dependency:go-offline
 COPY src ./src
 RUN mvn clean package -DskipTests
 
-# 运行环境 - Ubuntu + 虚拟显示 + noVNC
-FROM ubuntu:22.04
+# 运行环境 - JRE + 虚拟显示 + noVNC
+FROM eclipse-temurin:8-jre
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV DISPLAY=:1
@@ -20,7 +21,6 @@ ENV TZ=Asia/Shanghai
 
 # 安装依赖
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    openjdk-8-jre \
     xvfb \
     x11vnc \
     novnc \
