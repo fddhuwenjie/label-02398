@@ -1,14 +1,13 @@
 # 宾馆客房管理系统 - Swing桌面应用（支持noVNC远程访问）
-# 基于Ubuntu + Xvfb + noVNC，支持ARM和X86
-
+# 第一阶段：Maven 编译打包
 FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-8 AS builder
 WORKDIR /build
 COPY pom.xml .
 COPY src ./src
 RUN mvn clean package -DskipTests
 
-# 运行环境 - Ubuntu + 虚拟显示 + noVNC
-FROM ubuntu:22.04
+# 第二阶段：运行环境 - JRE + 虚拟显示 + noVNC
+FROM eclipse-temurin:8-jre
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV DISPLAY=:1
@@ -18,9 +17,7 @@ ENV LANG=zh_CN.UTF-8
 ENV LC_ALL=zh_CN.UTF-8
 ENV TZ=Asia/Shanghai
 
-# 安装依赖
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    openjdk-8-jre \
     xvfb \
     x11vnc \
     novnc \
@@ -39,11 +36,9 @@ WORKDIR /app
 COPY --from=builder /build/target/hotel-management-1.0.0.jar ./hotel-management.jar
 COPY --from=builder /build/src/main/resources/db.properties ./db.properties
 
-# 创建首页自动跳转 + 隐藏未加密提示条
 RUN echo '<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0;url=/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=1000"></head></html>' > /usr/share/novnc/index.html \
     && sed -i 's|</head>|<style>#noVNC_status{display:none !important;}</style></head>|' /usr/share/novnc/vnc.html
 
-# Supervisor配置
 RUN echo '[supervisord]\n\
 nodaemon=true\n\
 \n\
