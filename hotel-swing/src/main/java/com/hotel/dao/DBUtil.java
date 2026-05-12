@@ -19,15 +19,30 @@ public class DBUtil {
     private static final int POOL_SIZE = 10;
     private static BlockingQueue<Connection> connectionPool;
 
+    private static String getConfig(Properties props, String propKey, String envKey) {
+        String envValue = System.getenv(envKey);
+        if (envValue != null && !envValue.trim().isEmpty()) {
+            return envValue;
+        }
+        return props.getProperty(propKey);
+    }
+
     static {
         try {
             Properties props = new Properties();
             InputStream is = DBUtil.class.getClassLoader().getResourceAsStream("db.properties");
             props.load(is);
-            url = props.getProperty("db.url");
-            username = props.getProperty("db.username");
-            password = props.getProperty("db.password");
+            
+            String host = getConfig(props, "db.host", "DB_HOST");
+            String port = getConfig(props, "db.port", "DB_PORT");
+            String name = getConfig(props, "db.name", "DB_NAME");
+            username = getConfig(props, "db.username", "DB_USER");
+            password = getConfig(props, "db.password", "DB_PASSWORD");
             driver = props.getProperty("db.driver");
+            
+            url = String.format("jdbc:mysql://%s:%s/%s?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8",
+                    host, port, name);
+            
             Class.forName(driver);
             
             // 初始化连接池
