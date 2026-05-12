@@ -24,13 +24,18 @@ public class DBUtil {
             Properties props = new Properties();
             InputStream is = DBUtil.class.getClassLoader().getResourceAsStream("db.properties");
             props.load(is);
-            url = props.getProperty("db.url");
-            username = props.getProperty("db.username");
-            password = props.getProperty("db.password");
+            
+            String host = getEnvOrProp("DB_HOST", "db.host", props);
+            String port = getEnvOrProp("DB_PORT", "db.port", props);
+            String name = getEnvOrProp("DB_NAME", "db.name", props);
+            username = getEnvOrProp("DB_USER", "db.username", props);
+            password = getEnvOrProp("DB_PASSWORD", "db.password", props);
             driver = props.getProperty("db.driver");
+            String params = props.getProperty("db.url.params");
+            
+            url = String.format("jdbc:mysql://%s:%s/%s?%s", host, port, name, params);
             Class.forName(driver);
             
-            // 初始化连接池
             connectionPool = new ArrayBlockingQueue<>(POOL_SIZE);
             for (int i = 0; i < POOL_SIZE; i++) {
                 connectionPool.offer(createConnection());
@@ -40,6 +45,11 @@ public class DBUtil {
             LogUtil.error("数据库配置加载失败", e);
             throw new RuntimeException("数据库配置加载失败", e);
         }
+    }
+    
+    private static String getEnvOrProp(String envKey, String propKey, Properties props) {
+        String value = System.getenv(envKey);
+        return (value != null && !value.isEmpty()) ? value : props.getProperty(propKey);
     }
     
     private static Connection createConnection() throws SQLException {
